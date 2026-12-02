@@ -1,0 +1,108 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ระฆังวัดร้าง</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;700&display=swap">
+<style>
+/* Layout: one pixel-art stage (320x200 canvas, scaled with hard edges), a thin status line, a dialogue box and a 6-slot inventory below. Single dark look by design: a night temple. */
+:root{
+  --bg:#07090d;
+  --panel:#11161d;
+  --line:#2b3542;
+  --fg:#dcd8c8;
+  --muted:#8a95a2;
+  --candle:#e2a84b;
+  --blood:#b5413b;
+  --font:"Noto Sans Thai",system-ui,sans-serif;
+  color-scheme:dark;
+}
+body{
+  background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.6;
+  padding-block:16px 32px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+.wrap{max-width:900px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.stage{position:relative;border:2px solid var(--line);background:#000}
+canvas{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:8/5;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:manipulation}
+.overlay{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  background:rgba(4,6,9,.9);padding:16px;text-align:center;
+}
+.overlay h1{margin:0;font-size:clamp(1.6rem,6vw,2.6rem);line-height:1.2;color:var(--candle);letter-spacing:.04em;text-wrap:balance}
+.overlay p{margin:0 0 6px;color:var(--muted);max-width:34ch}
+.btn{
+  background:var(--panel);color:var(--fg);border:2px solid var(--line);border-radius:0;
+  padding:9px 18px;font:inherit;font-weight:500;cursor:pointer;min-width:12em;
+}
+.btn:hover{border-color:var(--candle);color:var(--candle)}
+.btn.main{background:var(--candle);color:#1a1206;border-color:var(--candle)}
+.btn.main:hover{color:#1a1206;filter:brightness(1.08)}
+.btn:disabled{opacity:.4;cursor:default}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--candle);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 14px;font-size:.9rem;color:var(--muted);min-height:1.6em}
+.bar #lab{color:var(--candle);font-weight:500}
+.hud{display:flex;gap:8px}
+.hud button{background:none;border:1px solid var(--line);color:var(--muted);font:inherit;font-size:.82rem;padding:2px 10px;cursor:pointer}
+.hud button:hover{color:var(--candle);border-color:var(--candle)}
+.dlg{
+  background:var(--panel);border:2px solid var(--line);padding:10px 14px;min-height:6.6em;
+  display:flex;flex-direction:column;gap:2px;cursor:pointer;
+}
+.dlg .who{font-weight:700;color:var(--candle);min-height:1.5em;font-size:.88rem;letter-spacing:.03em}
+.dlg .txt{margin:0;white-space:pre-wrap}
+.dlg .more{align-self:flex-end;color:var(--muted);font-size:.8rem}
+.choices{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.choices .btn{text-align:left;min-width:0}
+.inv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.slot{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:68px;min-width:0;
+  padding:6px 4px;background:var(--panel);color:var(--fg);border:2px solid var(--line);border-radius:0;
+  font:inherit;font-size:.72rem;cursor:pointer;text-align:center;
+}
+.slot canvas{width:32px;height:32px;aspect-ratio:1;image-rendering:pixelated}
+.slot:disabled{border-style:dashed;opacity:.45;cursor:default}
+.slot.on{border-color:var(--candle);background:#1b2028}
+.note{color:var(--muted);font-size:.84rem;margin:0}
+@media (max-width:520px){.inv{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+
+<div class="wrap">
+  <div class="stage" id="stage">
+    <canvas id="cv" width="320" height="200" tabindex="0" aria-label="ฉากในเกม คลิกเพื่อเดินหรือสำรวจ"></canvas>
+    <div class="overlay" id="title">
+      <h1>ระฆังวัดร้าง</h1>
+      <p>ตอนที่ 1: เสียงที่ดังหลังเลิกเรียน</p>
+      <button class="btn main" id="btnNew" type="button">เริ่มเกมใหม่</button>
+      <button class="btn" id="btnLoad" type="button" disabled>เล่นต่อจากที่เซฟไว้</button>
+      <p class="note">เกมนี้มีเสียงและบรรยากาศน่ากลัว แนะนำให้เปิดเสียงเบาๆ</p>
+    </div>
+  </div>
+
+  <div class="bar">
+    <span id="lab">คลิกพื้นเพื่อเดิน คลิกวัตถุเพื่อสำรวจ</span>
+    <span class="hud">
+      <button id="btnSave" type="button">เซฟ</button>
+      <button id="btnSound" type="button" aria-pressed="true">เสียง: เปิด</button>
+    </span>
+  </div>
+
+  <div class="dlg" id="dlg" role="status" aria-live="polite">
+    <div class="who" id="who"></div>
+    <p class="txt" id="txt"></p>
+    <div class="choices" id="choices"></div>
+    <span class="more" id="more" hidden>คลิกเพื่อไปต่อ</span>
+  </div>
+
+  <div class="inv" id="inv" aria-label="ช่องเก็บของ"></div>
+</div>
+
+<script src="engine.js"></script>
+<script src="audio.js"></script>
+<script src="art.js"></script>
+<script src="paint.js"></script>
+<script src="story.js"></script>
+<script>G.boot();</script>
+
+</body></html>
